@@ -144,8 +144,9 @@ def simulate_transmission(sig, snr=None, freq_off=None, lwdth=None, dgd=None, th
         rotation angle to principle states of polarization
     modal_delay : array_like, optional
         add a delay given in N samples to the signal (default: None, do not add delay)
-    dispersion: float, optional
-        dispersion in s/m
+    dispersion : float, optional
+        accumulated chromatic dispersion (fiber coefficient times length) in s/m.
+        None leaves chromatic dispersion unchanged.
 
     Returns
     -------
@@ -165,7 +166,7 @@ def simulate_transmission(sig, snr=None, freq_off=None, lwdth=None, dgd=None, th
     if modal_delay is not None:
         sig = add_modal_delay(sig, modal_delay)
     if dispersion is not None:
-        sig = add_dispersion(sig, D, 1)
+        sig = add_dispersion(sig, dispersion, 1)
     if dgd is not None:
         sig = apply_PMD(sig, theta, dgd)
     return sig
