@@ -381,36 +381,24 @@ def quantize_signal_New(sig_in, nbits=6, rescale_in=True, rescale_out=True):
         sig_out:        Output quantized waveform
 
     """
-    # 2**nbits interval within (-1,1), output swing is (-1+delta/2,1-delta/2)
-    # Create a 2D signal
-    sig_in = np.atleast_2d(sig_in)
-    npols = sig_in.shape[0]
+    samples = np.asarray(sig_in)
+    sig = rescale_signal(np.atleast_2d(samples), swing=1) if rescale_in else samples
 
-    # Rescale to
-    sig = np.zeros((npols, sig_in.shape[1]), dtype=sig_in.dtype)
-    if rescale_in:
-        sig = rescale_signal(sig_in, swing=1)
-
-    # Clipping exist if signal range is larger than (-1,1)
-    swing = 2
-    delta = swing/2**nbits
-    levels_out = np.linspace(-1+delta/2, 1-delta/2, 2**nbits)
-    levels_dec = levels_out + delta/2
-
-    sig_out = np.zeros(sig.shape, dtype=sig_in.dtype)
-    for pol in range(npols):
-        sig_quant_re = levels_out[np.digitize(sig[pol].real, levels_dec[:-1], right=False)]
-        sig_quant_im = levels_out[np.digitize(sig[pol].imag, levels_dec[:-1], right=False)]
-        sig_out[pol] = sig_quant_re + 1j * sig_quant_im
-
-    if not np.iscomplexobj(sig):
-        sig_out = sig_out.real
-
+    # Use the interior decision thresholds so values outside full scale saturate.
+    delta = 2 / 2**nbits
+    levels = np.linspace(-1 + delta/2, 1 - delta/2, 2**nbits)
+    thresholds = levels[:-1] + delta/2
+    sig_out = levels[np.digitize(sig.real, thresholds)]
+    if np.iscomplexobj(sig):
+        sig_out = sig_out + 1j * levels[np.digitize(sig.imag, thresholds)]
     if rescale_out:
-        max_swing = np.maximum(abs(sig_in.real).max(), abs(sig_in.imag).max())
+        max_swing = max(abs(samples.real).max(), abs(samples.imag).max())
         sig_out = sig_out * max_swing
 
-    return sig_in.recreate_from_np_array(sig_out)
+    sig_out = sig_out.astype(samples.dtype, copy=False).reshape(samples.shape)
+    recreate = getattr(sig_in, 'recreate_from_np_array', None)
+    return sig_out if recreate is None else recreate(sig_out)
+
 
 def modulator_response(rfsig, dcbias=1, gfactr=1, cfactr=0, dcbias_out=0.5, gfactr_out=1):
     """
