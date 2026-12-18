@@ -225,14 +225,24 @@ def correct_pilot_const_phase(signal, phase_offsets):
     Parameters
     ----------
     signal: array_like
-        received signal
+        Received signal as a sample vector or a (modes, samples) matrix.
     phase_offsets: array_like
-        constant phase offsets (1 per mode)
+        One constant phase offset per mode, as a vector or column.
 
     Returns
     -------
     signal_out: array_like
         signal with corrected phases
     """
-    assert signal.shape[0] == phase_offsets.size, "Number of signal modes and phase offsets must be the same"
-    return signal*np.exp(-1j*phase_offsets)
+    if signal.ndim not in (1, 2):
+        raise ValueError("Expected a sample vector or a (modes, samples) matrix")
+    nmodes = 1 if signal.ndim == 1 else signal.shape[0]
+    offsets = np.asarray(phase_offsets)
+    if offsets.ndim > 1 and not (offsets.ndim == 2 and offsets.shape[1] == 1):
+        raise ValueError("Phase offsets must be a vector or column")
+    if offsets.size != nmodes:
+        raise ValueError("Expected one phase offset per signal mode")
+
+    offsets = offsets.reshape(-1)
+    phase = offsets[0] if signal.ndim == 1 else offsets[:, None]
+    return signal * np.exp(-1j * phase)
