@@ -57,6 +57,8 @@ def segment_axis(a, length, overlap=0, axis=None, end='cut', endvalue=0):
         a = N.ravel(a)  # may copy
         axis = 0
 
+    # Normalize NumPy-style negative axes before slicing the shape/strides.
+    axis = range(a.ndim)[axis]
     l = a.shape[axis]
 
     if overlap >= length:
