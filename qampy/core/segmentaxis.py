@@ -49,8 +49,8 @@ def segment_axis(a, length, overlap=0, axis=None, end='cut', endvalue=0):
     endvalue    The value to use for end='pad'
 
     The array is not copied unless necessary (either because it is
-    unevenly strided and being flattened or because end is set to
-    'pad' or 'wrap').
+    unevenly strided and being flattened, the buffer is noncontiguous,
+    or because end is set to 'pad' or 'wrap').
     """
 
     if axis is None:
@@ -114,10 +114,14 @@ def segment_axis(a, length, overlap=0, axis=None, end='cut', endvalue=0):
             shape=newshape,
             buffer=a,
             dtype=a.dtype)
-    except TypeError:
+    except (TypeError, ValueError):
+        # Preserve unrelated constructor errors for contiguous inputs.
+        if a.flags.c_contiguous or a.flags.f_contiguous:
+            raise
         warnings.warn("Problem with ndarray creation forces copy.")
         a = a.copy()
-        # Shape doesn't change but strides does
+        # Shape does not change, but all strides, including the frame axis, do.
+        s = a.strides[axis]
         newstrides = a.strides[:axis] + (
             (length - overlap) * s, s) + a.strides[axis + 1:]
         return N.ndarray.__new__(
