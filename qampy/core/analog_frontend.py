@@ -53,7 +53,7 @@ def comp_IQ_inbalance(signal):
 
 def comp_rf_delay(signal, delay, sampling_rate=50e9 ):
     """
-    Adds a delay of X picoseconds to the signal in frequency domain. Can be 
+    Adds a delay in seconds to the signal in frequency domain. Can be
     used to compensate for impairments such as RF cables of different length 
     between the optical hybrid and ADC. 
 
@@ -64,18 +64,18 @@ def comp_rf_delay(signal, delay, sampling_rate=50e9 ):
     delay : float
         Delay  in s
     sampling_rate : scalar, optional
-        ADC sampling rate
+        ADC sampling rate in Hz
 
     Returns
     -------
     sig_out : array_like
-        Signal after compensating for delay
+        Signal after compensating for delay (periodic FFT boundary)
     
     """
 
     sig = np.atleast_2d(signal)
     # Frequency base vector
-    freqVector = np.fft.fftfreq(sig.shape[1], sampling_rate/2)
+    freqVector = np.fft.fftfreq(sig.shape[1], 1 / sampling_rate)
     
     # Phase-delayed version
     sig_out = np.empty_like(sig)
