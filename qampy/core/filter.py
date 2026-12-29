@@ -56,7 +56,7 @@ def pre_filter_wdm(signal, bw, os,center_freq = 0):
     Parameters
     ----------
     signal : array-like
-        Input signal
+        Input signal with samples on the last axis
     bw : float
         Filter bandwidth, normalized units
     os : float
@@ -71,16 +71,15 @@ def pre_filter_wdm(signal, bw, os,center_freq = 0):
 
     """
     # Prepare signal
-    N = len(signal)
-    h = np.zeros(N, dtype=sig.real.dtype)
+    signal = np.asarray(signal)
+    N = signal.shape[-1]
     freq_axis = scifft.fftfreq(N, 1 / os)
 
-    # Create filter window
-    idx = np.where(abs(freq_axis-center_freq) < bw / 2)
-    h[idx] = 1
-    
-    # Filter and output
-    s = (scifft.ifft(scifft.fft(signal) * h))
+    # Create the filter window along the sample axis.
+    h = abs(freq_axis - center_freq) < bw / 2
+
+    # Filter each input mode independently.
+    s = scifft.ifft(scifft.fft(signal, axis=-1) * h, axis=-1)
     return s
 
 def filter_signal(signal, fs, cutoff, ftype="bessel", order=2, analog=False):
