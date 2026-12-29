@@ -230,7 +230,10 @@ def moving_average(sig, N=3):
         Average signal of length len(sig)-n+1
     """
     sign = np.atleast_2d(sig)
-    ret = np.cumsum(np.insert(sign, 0,0, axis=-1), dtype=sig.dtype, axis=-1)
+    # Integer ADC samples (including boolean traces) need a wider
+    # accumulator to avoid wrapping during the window sum.
+    dtype = np.int64 if sig.dtype.kind in 'biu' and sig.dtype.itemsize < 8 else sig.dtype
+    ret = np.cumsum(np.insert(sign, 0,0, axis=-1), dtype=dtype, axis=-1)
     if sig.ndim == 1:
         return ((ret[:, N:] - ret[:,:-N])/N).flatten()
     else:
