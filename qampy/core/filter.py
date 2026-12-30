@@ -38,10 +38,16 @@ def pre_filter(signal, bw):
     bw     : float
         bandwidth of the rejected part, given as fraction of overall length
     """
+    if not 0 <= bw <= 1:
+        raise ValueError("bw must be a rejected bandwidth fraction between 0 and 1")
     sig = np.atleast_2d(signal)
     N = sig.shape
     h = np.zeros(N, dtype=sig.real.dtype)
-    h[:,int(N[1]/(bw/2)):-int(N[1]/(bw/2))] = 1
+    # Reject half the requested fraction at each edge of the shifted spectrum,
+    # rounded down to a whole FFT bin. Full rejection includes the DC bin.
+    edge = int(N[1] * bw / 2)
+    if bw < 1:
+        h[:, edge:N[1] - edge] = 1
     s = scifft.ifft(scifft.ifftshift(scifft.fftshift(scifft.fft(sig, axis=-1), axes=-1)*h, axes=-1), axis=-1)
     if signal.ndim < 2:
         return s.flatten()
