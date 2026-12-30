@@ -107,25 +107,19 @@ def filter_signal(signal, fs, cutoff, ftype="bessel", order=2, analog=False):
         filtered output signal
     """
     sig = np.atleast_2d(signal)
-    if ftype == "gauss":
-        f = np.linspace(-fs/2, fs/2, sig.shape[1], endpoint=False, dtype=sig.dtype)
-        w = cutoff/(2*np.sqrt(2*np.log(2))) # might need to add a factor of 2 here do we want FWHM or HWHM?
-        g = np.exp(-f**2/(2*w**2))
-        fsignal = scifft.fftshift(scifft.fft(scifft.fftshift(sig, axes=-1), axis=-1), axes=-1) * g
-        if signal.ndim == 1:
-            return scifft.fftshift(scifft.ifft(scifft.fftshift(fsignal))).flatten()
+    if ftype in ("gauss", "exp"):
+        # Evaluate the response at the actual FFT bins, independently of
+        # sample count parity or the number of polarization/mode axes.
+        spectrum = scifft.fft(sig, axis=-1)
+        f = scifft.fftfreq(sig.shape[-1], d=1/fs).astype(spectrum.real.dtype)
+        if ftype == "gauss":
+            w = cutoff/(2*np.sqrt(2*np.log(2)))
+            g = np.exp(-f**2/(2*w**2))
         else:
-            return scifft.fftshift(scifft.ifft(scifft.fftshift(fsignal)))
-    if ftype == "exp":
-        f = np.linspace(-fs/2, fs/2, sig.shape[1], endpoint=False, dtype=sig.dtype)
-        w = cutoff/(np.sqrt(2*np.log(2)**2)) # might need to add a factor of 2 here do we want FWHM or HWHM?
-        g = np.exp(-np.sqrt((f**2/(2*w**2))))
-        g /= g.max()
-        fsignal = scifft.fftshift(scifft.fft(scifft.fftshift(signal))) * g
-        if signal.ndim == 1:
-            return scifft.fftshift(scifft.ifft(scifft.fftshift(fsignal))).flatten()
-        else:
-            return scifft.fftshift(scifft.ifft(scifft.fftshift(fsignal)))
+            w = cutoff/(np.sqrt(2*np.log(2)**2))
+            g = np.exp(-np.abs(f)/(np.sqrt(2)*w))
+        out = scifft.ifft(spectrum*g.astype(spectrum.real.dtype), axis=-1)
+        return out.flatten() if signal.ndim == 1 else out
     Wn = cutoff*2*np.pi if analog else cutoff
     frmt = "ba" if analog else "sos"
     fs_in = None if analog else fs
