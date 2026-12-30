@@ -148,9 +148,16 @@ def find_offset(sequence, data):
         raise Warning("""data and sequence are not the same dtype, converting
         data to dtype of sequence""")
         data = data.astype(sequence.dtype)
-    # using this string conversion method is much faster than array methods,
-    # however it only finds the first occurence
-    return data.tostring().index(sequence.tostring()) // data.itemsize
+    # Search the byte representation, but only accept a match starting at an
+    # element boundary. A multibyte dtype can otherwise match across samples.
+    haystack = data.tobytes()
+    needle = sequence.tobytes()
+    offset = haystack.find(needle)
+    while offset >= 0:
+        if offset % data.itemsize == 0:
+            return offset // data.itemsize
+        offset = haystack.find(needle, offset + 1)
+    raise ValueError("sequence not found")
 
 
 def rolling_window(data, size, wrap=False):
