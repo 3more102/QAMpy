@@ -167,11 +167,11 @@ def _rrcos_pulseshaping_freq(sig, fs, T, beta):
     sign_out : array_like
         filtered signal in time domain
     """
-    f = scifft.fftfreq(sig.shape[0])*fs
+    f = scifft.fftfreq(sig.shape[-1])*fs
     nyq_fil = rrcos_freq(f, beta, T)
     nyq_fil /= nyq_fil.max()
-    sig_f = scifft.fft(sig)
-    sig_out = scifft.ifft(sig_f*nyq_fil)
+    sig_f = scifft.fft(sig, axis=-1)
+    sig_out = scifft.ifft(sig_f*nyq_fil, axis=-1)
     return sig_out
 
 def rrcos_pulseshaping(sig, fs, T, beta, taps=1001):
