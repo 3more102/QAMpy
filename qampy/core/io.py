@@ -63,6 +63,13 @@ def load_signal(fn):
         obj = pickle.loads(s)
     return obj
 
+def _combine_iq(real, imag):
+    """Combine corresponding I/Q samples without NumPy broadcasting."""
+    if real.shape != imag.shape:
+        raise ValueError(f"I/Q array shapes must match, got {real.shape} and {imag.shape}")
+    return real + 1j*imag
+
+
 def ndarray_from_matlab(fn, keys, transpose=False, dim2cmplx=False, portmap=[[0,1], [2,3]]):
     """
     Load a signal from matlab and put in the correct numpy array format
@@ -100,7 +107,7 @@ def ndarray_from_matlab(fn, keys, transpose=False, dim2cmplx=False, portmap=[[0,
     mat_dict = loadmat(fn)
     if len(keys) == 1:
         if len(keys[0]) == 2:
-            symbs = mat_dict[keys[0][0]] + 1j*mat_dict[keys[0][1]]
+            symbs = _combine_iq(mat_dict[keys[0][0]], mat_dict[keys[0][1]])
         elif len(keys[0]) == 1:
             symbs = mat_dict[keys[0][0]]
         else:
@@ -110,7 +117,7 @@ def ndarray_from_matlab(fn, keys, transpose=False, dim2cmplx=False, portmap=[[0,
     else:
         for i in range(len(keys)):
             if len(keys[0]) == 2:
-                out = mat_dict[keys[i][0]].flatten() + 1j*mat_dict[keys[i][1]].flatten()
+                out = _combine_iq(mat_dict[keys[i][0]].flatten(), mat_dict[keys[i][1]].flatten())
             elif len(keys[0]) == 1:
                 out = mat_dict[keys[i][0]].flatten()
             else:
