@@ -133,6 +133,10 @@ def rcos_time(t, beta, T):
 
 def rcos_freq(f, beta, T):
     """Frequency response of a raised cosine filter with a given roll-off factor and width """
+    # An integral frequency grid still represents a real-valued spectrum.
+    # Preserve floating-point precision when the grid already has it.
+    if np.issubdtype(f.dtype, np.integer):
+        f = f.astype(float)
     rc = np.zeros(f.shape[0], dtype=f.dtype)
     rc[np.where(np.abs(f) <= (1 - beta) / (2 * T))] = T
     idx = np.where((np.abs(f) > (1 - beta) / (2 * T)) & (np.abs(f) <= (
