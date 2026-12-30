@@ -154,10 +154,7 @@ def phase_noise(sz, df, fs):
     """
     var = 2*np.pi*df/fs
     f = np.random.normal(scale=np.sqrt(var), size=sz)
-    if len(f.shape) > 1:
-        return np.cumsum(f, axis=1)
-    else:
-        return np.cumsum(f)
+    return np.cumsum(f, axis=-1) if f.ndim else np.cumsum(f)
 
 def apply_phase_noise(signal, df, fs):
     """
