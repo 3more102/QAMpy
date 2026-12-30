@@ -127,8 +127,14 @@ def sech(x, A, x0, w):
 
 def rcos_time(t, beta, T):
     """Time response of a raised cosine filter with a given roll-off factor and width """
-    return np.sinc(t / T) * np.cos(t / T * np.pi * beta) / (1 - 4 *
-                                                            (beta * t / T)**2)
+    x = beta * t / T
+    # Cancel the common zero analytically around |x| = 1/2.  This
+    # also avoids catastrophic cancellation at samples near that point.
+    ax = np.abs(x)
+    near = np.abs(ax - 0.5) < 0.25
+    ratio = np.cos(t / T * np.pi * beta) / np.where(near, 1, 1 - 4 * x**2)
+    stable = (np.pi / 2) * np.sinc(0.5 - ax) / (1 + 2 * ax)
+    return np.sinc(t / T) * np.where(near, stable, ratio)
 
 
 def rcos_freq(f, beta, T):
